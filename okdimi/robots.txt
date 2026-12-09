@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /panier.html
+Disallow: /paiement.html
+Disallow: /confirmation.html
+Disallow: /visuels-4k.html
+Sitemap: https://www.okdimi.fr/sitemap.xml
