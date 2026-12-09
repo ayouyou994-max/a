@@ -221,7 +221,7 @@ function initFiltres() {
       const ok = f === "tout" || p.categorie === f || (f === "lavable" && p.lavable) || (f === "rond" && p.rond) || p.pieces.map((x) => x.toLowerCase()).includes(f);
       c.parentElement.hidden = !ok;
     });
-    history.replaceState(null, "", f === "tout" ? location.pathname : `?piece=${f}`);
+    try { history.replaceState(null, "", f === "tout" ? location.pathname : `?piece=${f}`); } catch {}
   };
   boutons.forEach((b) => (b.onclick = () => appliquer(b.dataset.filtre)));
   const init = new URLSearchParams(location.search).get("piece");
@@ -262,7 +262,7 @@ function pageProduit() {
     $$(".tailles button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === t.id));
     $("[data-poids]").textContent = `≈ ${(p.poidsM2 * (t.l * t.L) / 10000).toFixed(1).replace(".", ",")} kg`;
     $("[data-dim]").textContent = libelleTaille(t);
-    history.replaceState(null, "", `?couleur=${c.id}&taille=${t.id}`);
+    try { history.replaceState(null, "", `?couleur=${c.id}&taille=${t.id}`); } catch {}
   };
 
   $$(".couleurs button").forEach((b) => (b.onclick = () => { c = p.couleurs.find((x) => x.id === b.dataset.id); majPrix(); toutRedessiner(); }));

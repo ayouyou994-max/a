@@ -22,7 +22,7 @@ function page({ fichier, titre, description, corps, pageId = "", jsonld = [], ca
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titre)}</title>
-<meta name="description" content="${esc(description)}">
+${fichier === "index.html" ? '<meta name="claude:search" content="Boutique en ligne de tapis modernes oKdimi : accueil, collection, fiches produit avec choix de couleur et de taille, panier et paiement. Thème ivoire, noir et laiton, typographie serif élégante. Ressemble à une boutique e-commerce de décoration haut de gamme.">\n' : ""}<meta name="description" content="${esc(description)}">
 ${canon ? `<link rel="canonical" href="${D}/${fichier === "index.html" ? "" : fichier}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:site_name" content="oKdimi">
 <meta property="og:title" content="${esc(titre)}">
