@@ -10,7 +10,8 @@
 // et avant l'ouverture du compte Google Merchant Center : Google compare
 // ces informations avec celles du compte (adresse, téléphone, nom).
 export const SOCIETE = {
-  marque: "oKdimi",
+  marque: "L’Univers du Tapis",
+  exploitant: "oKdimi",                 // nom commercial de la société
   raisonSociale: "[RAISON SOCIALE — ex. oKdimi SAS ou Nom Prénom EI]",
   formeJuridique: "[FORME JURIDIQUE — ex. Entreprise individuelle (micro-entreprise)]",
   capital: "[CAPITAL — supprimer la ligne si entreprise individuelle]",
@@ -19,13 +20,13 @@ export const SOCIETE = {
   tva: "[N° TVA INTRACOMMUNAUTAIRE — ou « TVA non applicable, art. 293 B du CGI »]",
   adresse: "[ADRESSE POSTALE COMPLÈTE, CODE POSTAL, VILLE]",
   adresseRetours: "[ADRESSE DE RETOUR DES COLIS — en France de préférence]",
-  email: "contact@okdimi.fr",
+  email: "contact@luniversdutapis.fr",
   telephone: "[TÉLÉPHONE — ex. 01 23 45 67 89]",
   horaires: "du lundi au vendredi, 9 h – 18 h",
   directeurPublication: "[NOM DU DIRECTEUR DE LA PUBLICATION]",
   hebergeur: "GitHub, Inc. — 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis — www.github.com",
   mediateur: "[NOM DU MÉDIATEUR DE LA CONSOMMATION + SITE WEB — ex. CM2C, www.cm2c.net]",
-  domaine: "https://www.okdimi.fr",
+  domaine: "https://www.luniversdutapis.fr",   // [À VÉRIFIER : nom de domaine à réserver]
 };
 
 // ---------- 2. Règles commerciales ----------
@@ -342,6 +343,39 @@ export const PRODUITS = [
     ],
     fournisseur: "[LIEN ANNONCE ALIEXPRESS]",
   },
+  {
+    id: "cocon",
+    nom: "Cocon",
+    accroche: "Tapis fausse fourrure ultra-douce",
+    categorie: "chambre",
+    pieces: ["Chambre", "Salon", "Chambre d'enfant"],
+    style: "Fourrure",
+    motif: "fur",
+    description:
+      "Une fausse fourrure dense et soyeuse, d'une douceur comparable à celle du lapin, sans aucune matière animale. Cocon transforme une descente de lit ou un coin lecture en véritable nid douillet.",
+    points: [
+      "Fausse fourrure effet lapin, 100 % sans origine animale",
+      "Poils soyeux 35 mm, toucher velouté",
+      "Dos antidérapant en daim synthétique",
+      "Reflets lumineux selon l'angle",
+    ],
+    matiere: "Fausse fourrure polyester, dos suédine antidérapant",
+    hauteur: 35,
+    poidsM2: 1.2,
+    entretien: "Secouer et brosser à la main. Lavage à la main à 30 °C avec une lessive douce, séchage à plat loin d'une source de chaleur. Ne pas repasser.",
+    origine: "Fabriqué en Chine",
+    couleurs: [
+      { id: "neige", nom: "Blanc neige", hex: ["#f7f5f1", "#ebe6de", "#ffffff"] },
+      { id: "perle", nom: "Gris perle", hex: ["#cfccc7", "#bab6b0", "#e2dfda"] },
+      { id: "camel", nom: "Camel", hex: ["#c79a6b", "#b3855a", "#d9b48c"] },
+    ],
+    tailles: [
+      { id: "80x150", l: 80, L: 150, cout: 13 },
+      { id: "120x170", l: 120, L: 170, cout: 22 },
+      { id: "160x230", l: 160, L: 230, cout: 37 },
+    ],
+    fournisseur: "[LIEN ANNONCE ALIEXPRESS]",
+  },
 ];
 
 // Accessoire proposé dans le panier (très forte marge, réduit les retours).
@@ -379,3 +413,111 @@ export function prixMin(p) {
 export function sousTapisPour(tailleId) {
   return ACCESSOIRE.tailles.find((t) => t.id === tailleId) || null;
 }
+
+// =====================================================================
+// 4. Rubriques (comme RugVista : par pièce et par type de tapis)
+// =====================================================================
+export const PIECES = [
+  { id: "salon", nom: "Salon", texte: "La pièce où l'on vit : un grand tapis structure l'espace, réchauffe le sol et réunit canapé et fauteuils." },
+  { id: "chambre", nom: "Chambre", texte: "Le premier pas de la journée mérite de la douceur : poils longs, fourrure ou velours ras, au pied ou sous le lit." },
+  { id: "salle-a-manger", nom: "Salle à manger", texte: "Des tapis plats et faciles à vivre, sur lesquels les chaises glissent et qui passent à la machine après un dîner animé." },
+  { id: "entree-couloir", nom: "Entrée & couloir", texte: "Des formats longs et résistants pour habiller les passages et accueillir vos invités avec élégance." },
+  { id: "chambre-enfant", nom: "Chambre d'enfant", texte: "Doux pour jouer au sol, lavables pour la vie de famille, ronds et colorés pour rêver." },
+];
+
+export const TYPES = [
+  { id: "ras", nom: "Tapis ras", texte: "Velours ras dense et doux : faciles à entretenir, ils mettent en valeur motifs et reliefs." },
+  { id: "poils-longs", nom: "Tapis à poils longs", texte: "Shaggy moelleux et enveloppant, pour un confort absolu sous les pieds." },
+  { id: "fourrure", nom: "Tapis fausse fourrure", texte: "La douceur soyeuse de la fourrure, sans matière animale." },
+  { id: "berbere", nom: "Tapis berbère", texte: "Losanges graphiques et franges : l'esprit artisanal de l'Atlas marocain." },
+  { id: "lavable", nom: "Tapis lavables", texte: "Ils passent en machine : le choix serein des familles et des amis des animaux." },
+  { id: "rond", nom: "Tapis ronds", texte: "Ils adoucissent les lignes d'une pièce, sous une table ronde ou dans un coin lecture." },
+  { id: "couloir", nom: "Tapis de couloir", texte: "Formats longs pour couloirs, entrées et cuisines." },
+  { id: "effet-jute", nom: "Tapis effet jute", texte: "L'aspect naturel d'un tissage en fibres, la facilité d'entretien en plus." },
+];
+
+// Rubriques, types et descriptions longues de chaque produit.
+const COMPLEMENTS = {
+  alveole: {
+    rubriques: ["salon", "chambre"], types: ["ras"],
+    longue: [
+      "Le tapis Alvéole est né d'une idée simple : apporter du relief sans ajouter de motif. Ses hexagones, sculptés en creux dans un velours ras et serré, dessinent un nid d'abeille délicat qui change d'aspect au fil de la journée. Le matin, la lumière rasante révèle chaque alvéole ; le soir, sous une lampe, il prend une profondeur presque minérale.",
+      "Côté confort, son velours de 10 mm est dense et doux sous le pied, sans être épais : les portes passent, les pieds de meubles restent stables et l'aspirateur glisse sans accrocher. Les fibres sont fixées sur une trame serrée : Alvéole ne bouloche pas et ne perd pas ses poils, même dans une pièce de passage.",
+      "Son dos antidérapant le maintient en place sur parquet, stratifié ou carrelage. Pour une tenue parfaite sur les grands formats, ajoutez notre sous-tapis assorti.",
+    ],
+    deco: "En crème ou gris perle, il éclaire un salon aux tons naturels et se marie au bois clair, au lin et au rotin. Le terracotta réchauffe un intérieur blanc ou béton et répond aux céramiques et aux plantes vertes.",
+  },
+  atlas: {
+    rubriques: ["salon", "chambre"], types: ["berbere", "poils-longs"],
+    longue: [
+      "Inspiré des tapis tissés par les tribus du Moyen Atlas, Atlas reprend le langage graphique des Beni Ouarain : un fond écru, des losanges tracés comme à main levée et de petits symboles disséminés. Chaque ligne est volontairement irrégulière, pour retrouver le charme d'une pièce faite main.",
+      "Ses poils mi-longs de 20 mm offrent une épaisseur généreuse et chaleureuse. Le toucher rappelle la laine, avec un entretien bien plus simple et un prix accessible. Les franges nouées aux extrémités signent le style berbère.",
+      "Le dos en coton renforcé assure une bonne tenue au sol et évite que le tapis se déforme avec le temps.",
+    ],
+    deco: "Atlas est la pièce maîtresse des intérieurs bohème, scandinaves et japandi. Associez-le à un canapé clair, à des coussins en laine bouclée et à du bois brut. Dans une chambre, il se glisse aux deux tiers sous le lit.",
+  },
+  nuage: {
+    rubriques: ["chambre", "salon", "chambre-enfant"], types: ["poils-longs"],
+    longue: [
+      "Nuage porte bien son nom : ses poils longs de 40 mm, fins et soyeux, offrent une sensation d'enveloppement immédiate. C'est le tapis que l'on cherche du pied en sortant du lit, celui sur lequel on s'assoit volontiers pour lire ou jouer.",
+      "Au-delà du confort, ses fibres denses jouent un vrai rôle d'isolant. Elles coupent le froid du carrelage et absorbent une partie des bruits de pas, un atout dans les appartements.",
+      "Uni et lumineux, il s'accorde à toutes les décorations. Son dos antidérapant le maintient en place, même lorsque les enfants jouent dessus.",
+    ],
+    deco: "L'ivoire illumine une chambre et agrandit visuellement l'espace. Le taupe s'accorde aux bois foncés et au lin lavé. L'anthracite donne du caractère à un salon contemporain noir et blanc.",
+  },
+  dune: {
+    rubriques: ["salon", "salle-a-manger", "chambre-enfant"], types: ["ras", "lavable"],
+    longue: [
+      "Dune s'inspire des paysages désertiques au coucher du soleil. Ses formes organiques superposées mêlent le sable, l'ocre et la terre cuite, les couleurs phares de la décoration 2026. Le motif, imprimé en haute définition dans la fibre, ne s'efface pas au lavage.",
+      "Sa grande force : il passe en machine. Un café renversé, un goûter qui tombe ou une patte boueuse ne sont plus un drame. Sa faible épaisseur (7 mm) lui permet aussi de glisser sous les portes et de rester parfaitement à plat.",
+      "Le dos en caoutchouc souple antidérapant protège vos sols et garantit une tenue impeccable, sans sous-tapis.",
+    ],
+    deco: "Désert réchauffe un intérieur blanc et bois. Ajoutez une touche de terracotta, du rotin et des plantes pour une ambiance méditerranéenne. Sauge apporte une note apaisante et naturelle, idéale dans un bureau ou une chambre.",
+  },
+  marbre: {
+    rubriques: ["salon", "entree-couloir"], types: ["ras", "lavable"],
+    longue: [
+      "Marbre reproduit avec finesse les veines du marbre de Carrare et du Nero Marquina. Les nervures, fines ou plus marquées, traversent la surface comme dans une vraie plaque de pierre. Le résultat est graphique, élégant et résolument contemporain.",
+      "Son velours ras au toucher satiné capte légèrement la lumière et adoucit l'effet minéral. Fin et souple, il se pose à plat dès le déballage. Il est aussi lavable en machine pour les petits formats.",
+      "Un choix de caractère pour un salon épuré, un bureau ou une entrée qui doit faire bonne impression.",
+    ],
+    deco: "Blanc Carrare se marie au laiton, au velours et aux tables basses en verre. Nero Marquina crée un contraste spectaculaire dans un intérieur clair ou s'accorde à un mobilier noir pour une ambiance hôtel de luxe.",
+  },
+  lin: {
+    rubriques: ["salle-a-manger", "entree-couloir", "salon"], types: ["effet-jute", "lavable"],
+    longue: [
+      "Lin a l'apparence d'un tissage naturel de jute et de lin, avec la praticité d'une fibre moderne. Sa trame plate et régulière, soulignée par une double bordure ton sur ton, apporte une élégance discrète, presque artisanale.",
+      "Pensé pour la salle à manger, il est plat et ferme : les chaises glissent sans accrocher et les miettes partent d'un coup d'aspirateur. Contrairement à un vrai jute, il ne gratte pas et passe en machine.",
+      "Sa matière résistante supporte les passages répétés. Il convient aussi parfaitement à une cuisine ouverte ou à une entrée.",
+    ],
+    deco: "Naturel s'accorde aux tables en chêne, aux chaises cannées et aux suspensions en osier. Galet, plus minéral, accompagne les intérieurs gris, blancs ou béton ciré.",
+  },
+  arche: {
+    rubriques: ["chambre", "chambre-enfant", "salon"], types: ["ras", "rond"],
+    longue: [
+      "Arche joue avec une forme phare du design actuel : l'arche, déclinée en arcs concentriques aux tons poudrés. Sur un tapis rond, le motif crée un effet de profondeur douce et graphique.",
+      "Son velours ras de 10 mm est agréable pour s'asseoir ou jouer au sol, et assez fin pour qu'un fauteuil ou une table d'appoint reste stable. Le dos antidérapant évite les glissades.",
+      "Le format rond casse les lignes droites d'une pièce. Il délimite un coin lecture, habille le pied d'un lit ou se glisse sous une table ronde.",
+    ],
+    deco: "Rose poudré est parfait dans une chambre d'enfant ou une chambre parentale douce. Miel réchauffe un salon aux tons naturels et s'accorde au bois clair et au bouclé.",
+  },
+  "couloir-alveole": {
+    rubriques: ["entree-couloir"], types: ["ras", "couloir", "lavable"],
+    longue: [
+      "Le relief nid d'abeille de notre best-seller Alvéole, décliné en format long. Les hexagones sculptés rythment la longueur d'un couloir et donnent du caractère à une entrée sans la surcharger.",
+      "Pensé pour les zones de passage, son velours ras et serré résiste au piétinement et se nettoie facilement. Il passe en machine à 30 °C, un vrai plus devant un plan de travail ou une porte d'entrée.",
+      "Son dos antidérapant le maintient bien en place, même dans un couloir très fréquenté.",
+    ],
+    deco: "Laissez 10 à 15 cm de sol visible de chaque côté pour un rendu harmonieux. En crème, il éclaire un couloir sombre ; en gris perle, il cache mieux les traces du quotidien.",
+  },
+  cocon: {
+    rubriques: ["chambre", "chambre-enfant", "salon"], types: ["fourrure", "poils-longs"],
+    longue: [
+      "Cocon offre la douceur d'une fourrure de lapin, sans aucune matière animale. Ses poils de 35 mm, fins et serrés, ont un toucher velouté qui invite à marcher pieds nus. Selon l'angle, la lumière fait naître de légers reflets soyeux.",
+      "Léger et souple, il se déplace facilement : au pied du lit, devant un fauteuil, sur une banquette ou même en plaid sur un banc d'entrée. Son dos en suédine antidérapante protège les sols et le maintient en place.",
+      "Lavable à la main, il retrouve tout son gonflant après un simple brossage.",
+    ],
+    deco: "Blanc neige apporte une touche cocooning à une chambre blanche ou beige. Gris perle s'accorde aux intérieurs scandinaves. Camel réchauffe un salon en cuir et bois foncé.",
+  },
+};
+for (const p of PRODUITS) Object.assign(p, COMPLEMENTS[p.id] || {});

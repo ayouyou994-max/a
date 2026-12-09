@@ -1,4 +1,4 @@
-# oKdimi — boutique de tapis modernes
+# L’Univers du Tapis — boutique de tapis modernes (société oKdimi)
 
 Site statique (HTML, CSS, JavaScript) : rapide, sans abonnement, hébergeable partout.
 
@@ -62,6 +62,28 @@ Si tu dépasses le seuil de franchise de TVA, retire encore 1/6 du prix TTC.
 4. **Photos réelles** (voir ci-dessous).
 5. **Paiement** : suivre les étapes en tête de `paiement/worker.js` (Stripe + Cloudflare Worker, gratuit). Sans cela, la page paiement l'annonce clairement et ne débite rien.
 6. **Nom de domaine** (`okdimi.fr`) et adresse e-mail `contact@okdimi.fr`.
+
+## Rubriques
+
+- **Par pièce** : Salon, Chambre, Salle à manger, Entrée & couloir, Chambre d'enfant (`salon.html`, …)
+- **Par type** : Tapis ras, à poils longs, fausse fourrure, berbère, lavables, ronds, de couloir, effet jute (`tapis-ras.html`, …)
+
+Chaque page de rubrique a une bannière et des boutons pour affiner (sous-rubriques).
+Les rubriques d'un produit se règlent dans `COMPLEMENTS` (fin de `catalogue.js`).
+
+## Ajouter les vraies photos (sans toucher au code)
+
+| Où | Nom du fichier | Exemple |
+|---|---|---|
+| Fond d'une rubrique | `images/rubriques/<rubrique>.jpg` | `images/rubriques/salon.jpg`, `images/rubriques/fourrure.jpg` |
+| Photos d'une couleur | `images/produits/<produit>-<couleur>-<n>.jpg` | `images/produits/alveole-creme-1.jpg` (fond blanc), `alveole-creme-2.jpg` (ambiance) |
+
+Relancer `node build.mjs` : les photos remplacent automatiquement les illustrations, et la galerie garde 3 schémas techniques (dimensions, épaisseur, échelle).
+
+## Avis clients
+
+Les avis AliExpress ne sont **pas** recopiés sur la boutique : présenter des avis laissés ailleurs comme ceux de ses propres clients est une pratique commerciale trompeuse (art. L121-4 du Code de la consommation : jusqu'à 2 ans de prison et 300 000 € d'amende), et une cause de suspension Google Merchant Center.
+Solution : un service d'avis vérifiés (Avis Vérifiés, Trustpilot, Judge.me) qui écrit à chaque acheteur. Ses avis peuvent aussi apparaître en étoiles dans Google Shopping.
 
 ## Photos : important pour Google Merchant Center
 

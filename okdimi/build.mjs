@@ -1,8 +1,8 @@
 // Génère toutes les pages HTML, le sitemap et le flux Google Merchant Center.
 // Usage : node build.mjs   (depuis le dossier okdimi/)
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import {
-  PRODUITS, ACCESSOIRE, REGLES, SOCIETE, CATEGORIES, prixVente, euro, libelleTaille, prixMin,
+  PRODUITS, ACCESSOIRE, REGLES, SOCIETE, CATEGORIES, PIECES, TYPES, prixVente, euro, libelleTaille, prixMin,
 } from "./assets/js/catalogue.js";
 
 const S = SOCIETE, R = REGLES;
@@ -12,6 +12,34 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 // Les mentions [À COMPLÉTER] sont surlignées en jaune pour les repérer.
 const hl = (s) => String(s).replace(/\[([^\]]+)\]/g, '<span class="a-completer">[$1]</span>');
 const pageProduit = (p) => `tapis-${p.id}.html`;
+// Photos réelles : déposer les fichiers dans images/produits/<produit>-<couleur>-<n>.jpg
+// et images/rubriques/<rubrique>.jpg, puis relancer node build.mjs.
+const lister = (d) => (existsSync(d) ? readdirSync(d).filter((x) => /\.(jpe?g|png|webp)$/i.test(x)).sort() : []);
+const PHOTOS = { produits: {}, rubriques: {} };
+for (const fic of lister("images/produits")) {
+  const m = fic.match(/^(.+)-([a-z]+)-(\d+)\./);
+  if (!m) continue;
+  ((PHOTOS.produits[m[1]] ||= {})[m[2]] ||= []).push(`images/produits/${fic}`);
+}
+for (const fic of lister("images/rubriques")) PHOTOS.rubriques[fic.replace(/\.[^.]+$/, "")] = `images/rubriques/${fic}`;
+writeFileSync("assets/js/photos.js", `// Généré par build.mjs — ne pas modifier à la main.\nexport const PHOTOS = ${JSON.stringify(PHOTOS, null, 1)};\n`);
+const nomPiece = (id) => (PIECES.find((x) => x.id === id) || {}).nom || "";
+// Fond d'une rubrique : la photo si elle existe, sinon une scène dessinée avec un tapis de la rubrique.
+function fondRub(id, produit, couleur) {
+  return PHOTOS.rubriques[id]
+    ? `<img src="${PHOTOS.rubriques[id]}" alt="" loading="lazy">`
+    : `<canvas aria-hidden="true"></canvas>`;
+}
+const SCENES = {
+  salon: ["alveole", "creme"], chambre: ["nuage", "ivoire"], "salle-a-manger": ["lin", "naturel"],
+  "entree-couloir": ["couloir-alveole", "creme"], "chambre-enfant": ["arche", "poudre"],
+  ras: ["marbre", "carrare"], "poils-longs": ["nuage", "taupe"], fourrure: ["cocon", "neige"], berbere: ["atlas", "ecru"],
+  lavable: ["dune", "desert"], rond: ["arche", "miel"], couloir: ["couloir-alveole", "perle"], "effet-jute": ["lin", "galet"],
+};
+const tuile = (id, nom, lien, sous = "") => {
+  const [pr, co] = SCENES[id];
+  return `<a class="rub" href="${lien}" data-rub="${pr}" data-couleur="${co}">${fondRub(id)}<span>${esc(nom)}${sous ? `<small>${sous}</small>` : ""}</span></a>`;
+};
 const retourTxt = R.retourGratuit ? "Retour gratuit" : "Frais de retour à la charge du client, sauf produit défectueux ou non conforme";
 
 // ------------------------------------------------------------------ gabarit
@@ -22,14 +50,14 @@ function page({ fichier, titre, description, corps, pageId = "", jsonld = [], ca
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titre)}</title>
-${fichier === "index.html" ? '<meta name="claude:search" content="Boutique en ligne de tapis modernes oKdimi : accueil, collection, fiches produit avec choix de couleur et de taille, panier et paiement. Thème ivoire, noir et laiton, typographie serif élégante. Ressemble à une boutique e-commerce de décoration haut de gamme.">\n' : ""}<meta name="description" content="${esc(description)}">
+${fichier === "index.html" ? '<meta name="claude:search" content="Boutique en ligne de tapis modernes L’Univers du Tapis : accueil, collection, fiches produit avec choix de couleur et de taille, panier et paiement. Thème ivoire, noir et laiton, typographie serif élégante. Ressemble à une boutique e-commerce de décoration haut de gamme.">\n' : ""}<meta name="description" content="${esc(description)}">
 ${canon ? `<link rel="canonical" href="${D}/${fichier === "index.html" ? "" : fichier}">` : '<meta name="robots" content="noindex">'}
-<meta property="og:site_name" content="oKdimi">
+<meta property="og:site_name" content="L’Univers du Tapis">
 <meta property="og:title" content="${esc(titre)}">
 <meta property="og:description" content="${esc(description)}">
 <meta name="theme-color" content="#faf7f2">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231d1a17'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='34' fill='%23a4825a' text-anchor='middle'%3EoK%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="assets/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23b3603a'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-style='italic' font-weight='700' font-size='30' fill='%23fff' text-anchor='middle'%3EUT%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/playfair-display-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
 ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
 <script type="module" src="assets/js/app.js"></script>
@@ -40,17 +68,15 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</sc
 <header class="entete">
   <div class="wrap">
     <nav class="nav" aria-label="Navigation principale">
-      <a href="collection.html">Tous les tapis</a>
-      <a href="collection.html?piece=salon">Salon</a>
-      <a href="collection.html?piece=chambre">Chambre</a>
-      <a href="collection.html?piece=lavable">Lavables</a>
+      ${PIECES.slice(0, 4).map((x) => `<a href="${x.id}.html">${x.nom}</a>`).join("")}
     </nav>
     <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
-    <a class="logo" href="index.html" aria-label="oKdimi, accueil">o<em>K</em>dimi</a>
+    <a class="logo" href="index.html" aria-label="L’Univers du Tapis, accueil">L’<em>Univers</em> du Tapis</a>
     <div class="outils">
       <a class="btn-panier" href="panier.html" data-ouvrir-panier aria-label="Ouvrir le panier">Panier <span class="compteur">0</span></a>
     </div>
   </div>
+  <nav class="menu-types" aria-label="Types de tapis"><a href="collection.html"><b>Tous les tapis</b></a>${TYPES.map((x) => `<a href="tapis-${x.id}.html">${x.nom}</a>`).join("")}</nav>
 </header>
 <main id="contenu">
 ${corps}
@@ -59,13 +85,13 @@ ${corps}
   <div class="wrap">
     <div class="colonnes">
       <div>
-        <a class="logo" href="index.html">o<em>K</em>dimi</a>
+        <a class="logo" href="index.html">L’<em>Univers</em> du Tapis</a>
         <p>Des tapis modernes au dessin soigné, à prix juste, livrés chez vous gratuitement.</p>
         <p>${esc(S.email)}<br>${hl(esc(S.telephone))}<br>${esc(S.horaires)}</p>
       </div>
       <div><h4>Boutique</h4><ul>
         <li><a href="collection.html">Tous les tapis</a></li>
-        ${CATEGORIES.map((c) => `<li><a href="collection.html?piece=${c.id}">${c.nom}</a></li>`).join("")}
+        ${PIECES.map((c) => `<li><a href="${c.id}.html">${c.nom}</a></li>`).join("")}
         <li><a href="guide-des-tailles.html">Guide des tailles</a></li>
       </ul></div>
       <div><h4>Aide</h4><ul>
@@ -82,7 +108,7 @@ ${corps}
         <li><a href="cookies.html">Cookies</a></li>
       </ul></div>
     </div>
-    <div class="bas"><span>© 2026 ${esc(S.marque)} · Tous les prix sont indiqués TTC, en euros.</span><span>Paiement sécurisé : Visa · Mastercard · CB · Apple Pay · Google Pay</span></div>
+    <div class="bas"><span>© 2026 ${esc(S.marque)} — une enseigne ${esc(S.exploitant)} · Tous les prix sont indiqués TTC, en euros.</span><span>Paiement sécurisé : Visa · Mastercard · CB · Apple Pay · Google Pay</span></div>
   </div>
 </footer>
 <div class="voile"></div>
@@ -126,9 +152,9 @@ const GARANTIES = `<section class="garanties" aria-label="Nos engagements">
 // ------------------------------------------------------------------ accueil
 page({
   fichier: "index.html", pageId: "accueil",
-  titre: "oKdimi — Tapis modernes pour salon et chambre | Livraison offerte",
+  titre: "L’Univers du Tapis — Tapis modernes pour salon et chambre | Livraison offerte",
   description: "Tapis modernes nid d'abeille, berbères, shaggy et lavables pour salon et chambre. Prix selon la taille, livraison offerte en France et 30 jours pour changer d'avis.",
-  jsonld: [ORGA, { "@context": "https://schema.org", "@type": "WebSite", name: "oKdimi", url: D }],
+  jsonld: [ORGA, { "@context": "https://schema.org", "@type": "WebSite", name: "L’Univers du Tapis", url: D }],
   corps: `
 <section class="hero">
   <div class="hero-texte">
@@ -143,7 +169,7 @@ page({
   <div class="hero-visuel"><canvas id="hero-canvas" role="img" aria-label="Tapis Alvéole nid d'abeille en perspective"></canvas></div>
 </section>
 ${GARANTIES}
-<section class="section">
+<section class="section creme">
   <div class="wrap">
     <div class="entete-section"><div><span class="sur-titre">Les plus aimés</span><h2>Meilleures ventes</h2></div><a class="lien" href="collection.html">Tout voir</a></div>
     <div class="grille">${PRODUITS.filter((p) => p.bestseller).map(carte).join("")}</div>
@@ -151,8 +177,14 @@ ${GARANTIES}
 </section>
 <section class="section creme">
   <div class="wrap">
-    <div class="entete-section"><div><span class="sur-titre">Par pièce</span><h2>Trouvez le tapis de chaque pièce</h2></div></div>
-    <div class="pieces">${CATEGORIES.map((c) => `<a href="collection.html?piece=${c.id}"><span>${c.nom}</span></a>`).join("")}</div>
+    <div class="entete-section"><div><span class="sur-titre">Par pièce</span><h2>Un tapis pour chaque pièce</h2></div></div>
+    <div class="rubriques">${PIECES.map((x) => tuile(x.id, x.nom, `${x.id}.html`, `${PRODUITS.filter((p) => p.rubriques.includes(x.id)).length} modèles`)).join("")}</div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="entete-section"><div><span class="sur-titre">Par type</span><h2>Trouvez votre texture</h2></div></div>
+    <div class="rubriques types">${TYPES.map((x) => tuile(x.id, x.nom, `tapis-${x.id}.html`)).join("")}</div>
   </div>
 </section>
 <section class="section">
@@ -174,8 +206,8 @@ ${GARANTIES}
 // ------------------------------------------------------------------ collection
 page({
   fichier: "collection.html", pageId: "collection",
-  titre: "Tous nos tapis modernes — salon, chambre, couloir | oKdimi",
-  description: "Toute la collection oKdimi : tapis nid d'abeille, berbères, shaggy, effet marbre, ronds et lavables. Livraison offerte.",
+  titre: "Tous nos tapis modernes — salon, chambre, couloir | L’Univers du Tapis",
+  description: "Toute la collection L’Univers du Tapis : tapis nid d'abeille, berbères, shaggy, effet marbre, ronds et lavables. Livraison offerte.",
   jsonld: [ORGA],
   corps: `
 <div class="wrap">
@@ -254,31 +286,30 @@ for (const p of PRODUITS) {
 
   page({
     fichier: pageProduit(p), pageId: "produit",
-    titre: `${titreLong} | oKdimi`,
+    titre: `${titreLong} | L’Univers du Tapis`,
     description: `${p.accroche}. ${p.points.slice(0, 2).join(", ")}. De ${libelleTaille(p.tailles[0])} à ${libelleTaille(p.tailles.at(-1))}, à partir de ${euro(prixMin(p))}. Livraison offerte.`,
     jsonld: [jsonProduit, fil],
     corps: `
 <div class="wrap" data-produit="${p.id}">
-  <div class="ariane"><a href="index.html">Accueil</a> / <a href="collection.html">Tapis</a> / ${esc(p.nom)}</div>
+  <div class="ariane"><a href="index.html">Accueil</a> / <a href="${p.rubriques[0]}.html">${nomPiece(p.rubriques[0])}</a> / ${esc(p.nom)}</div>
   <div class="produit">
     <div>
       <div class="galerie">
         <div class="vignettes" role="tablist" aria-label="Vues du produit">
-          ${Array.from({ length: 7 }, (_, i) => `<button aria-label="Vue ${i + 1}"><canvas width="168" height="168"></canvas></button>`).join("")}
+          ${Array.from({ length: 7 }, (_, i) => `<button aria-label="Vue ${i + 1}"><canvas width="168" height="168"></canvas><img class="galerie-img" alt="" hidden></button>`).join("")}
         </div>
         <div class="principale" role="img" aria-label="Tapis ${esc(p.nom)}">
-          <canvas></canvas>
+          <canvas></canvas><img class="galerie-img" alt="Tapis ${esc(p.nom)}" hidden>
           <span class="legende-vue">Vue de dessus</span>
           <div class="fleches"><button class="prec" aria-label="Vue précédente">‹</button><button class="suiv" aria-label="Vue suivante">›</button></div>
         </div>
       </div>
     </div>
     <div class="infos">
-      <span class="sur-titre">${esc(p.style)}${p.lavable ? " · Lavable" : ""}</span>
+      <span class="sur-titre">${p.types.map((x) => TYPES.find((y) => y.id === x).nom).join(" · ")}</span>
       <h1>Tapis ${esc(p.nom)}</h1>
       <p class="acc">${esc(p.accroche)}</p>
-      <div class="prix-ligne"><span class="prix" data-prix>${euro(prixVente(tDef.cout))}</span><small>TTC · livraison offerte</small></div>
-      <div class="prix-m2"></div>
+      <div class="prix-ligne"><span class="prix" data-prix>${euro(prixVente(tDef.cout))}</span><small>Livraison offerte</small></div>
 
       <div class="choix">
         <div class="choix-titre"><span>Couleur</span><b data-couleur-nom>${esc(cDef.nom)}</b></div>
@@ -305,8 +336,9 @@ for (const p of PRODUITS) {
       <div class="paiements" aria-label="Moyens de paiement acceptés"><span>CB</span><span>VISA</span><span>MASTERCARD</span><span>APPLE PAY</span><span>GOOGLE PAY</span></div>
 
       <details class="acc-item" open><summary>Description</summary><div class="contenu">
-        <p>${esc(p.description)}</p>
+        <div class="desc-longue">${(p.longue || [p.description]).map((x) => `<p>${esc(x)}</p>`).join("")}</div>
         <ul class="points">${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${p.deco ? `<p class="conseil"><b>Conseil déco.</b> ${esc(p.deco)}</p>` : ""}
       </div></details>
       <details class="acc-item"><summary>Caractéristiques</summary><div class="contenu">
         <table class="fiche">
@@ -315,7 +347,7 @@ for (const p of PRODUITS) {
           <tr><th>Hauteur des poils</th><td>${p.hauteur} mm</td></tr>
           <tr><th>Poids</th><td data-poids></td></tr>
           <tr><th>Style</th><td>${esc(p.style)}</td></tr>
-          <tr><th>Pièces conseillées</th><td>${p.pieces.join(", ")}</td></tr>
+          <tr><th>Pièces conseillées</th><td>${p.rubriques.map(nomPiece).join(", ")}</td></tr>
           <tr><th>Lavable en machine</th><td>${p.lavable ? "Oui (voir entretien)" : "Non"}</td></tr>
           <tr><th>Origine</th><td>${esc(p.origine)}</td></tr>
           <tr><th>Référence</th><td>OKD-${p.id.toUpperCase()}</td></tr>
@@ -345,14 +377,43 @@ for (const p of PRODUITS) {
   </section>
 </div>
 <div class="barre-mobile"><b data-prix>${euro(prixVente(tDef.cout))}</b><button class="btn">Ajouter au panier</button></div>
-<div class="zoom" role="dialog" aria-label="Zoom"><button class="fermer" aria-label="Fermer">×</button><canvas></canvas></div>`,
+<div class="zoom" role="dialog" aria-label="Zoom"><button class="fermer" aria-label="Fermer">×</button><canvas></canvas><img class="galerie-img" alt="" hidden style="width:min(94vw,94vh);height:auto"></div>`,
   });
+}
+
+// ------------------------------------------------------------------ rubriques
+function pageRubrique({ fichier, id, nom, texte, produits, sous }) {
+  const [pr, co] = SCENES[id];
+  page({
+    fichier, pageId: "rubrique",
+    titre: `${nom} — tapis modernes | ${S.marque}`,
+    description: `${texte} ${produits.length} modèles, livraison offerte et ${R.retourJours} jours pour changer d'avis.`,
+    jsonld: [ORGA],
+    corps: `
+<section class="banniere" data-rub="${pr}" data-couleur="${co}">${fondRub(id)}
+  <div class="wrap"><div class="ariane"><a href="index.html" style="color:inherit">Accueil</a> / ${esc(nom)}</div><h1>${esc(nom)}</h1><p>${esc(texte)}</p></div>
+</section>
+<div class="wrap">
+  ${sous.length > 1 ? `<div class="sous-rub" role="group" aria-label="Affiner"><button data-type="tout" aria-pressed="true">Tout voir</button>${sous.map((x) => `<button data-type="${x.id}" aria-pressed="false">${esc(x.nom)}</button>`).join("")}</div>` : ""}
+  <div class="grille" style="padding-bottom:90px">${produits.map(carte).join("")}</div>
+</div>`,
+  });
+}
+for (const x of PIECES) {
+  const produits = PRODUITS.filter((p) => p.rubriques.includes(x.id));
+  const sous = TYPES.filter((ty) => produits.some((p) => p.types.includes(ty.id)));
+  pageRubrique({ fichier: `${x.id}.html`, ...x, produits, sous });
+}
+for (const x of TYPES) {
+  const produits = PRODUITS.filter((p) => p.types.includes(x.id));
+  const sous = PIECES.filter((pi) => produits.some((p) => p.rubriques.includes(pi.id)));
+  pageRubrique({ fichier: `tapis-${x.id}.html`, ...x, produits, sous });
 }
 
 // ------------------------------------------------------------------ panier
 page({
   fichier: "panier.html", pageId: "panier", canon: false,
-  titre: "Votre panier | oKdimi", description: "Votre panier oKdimi.",
+  titre: "Votre panier | L’Univers du Tapis", description: "Votre panier L’Univers du Tapis.",
   corps: `
 <div class="wrap">
   <div class="ariane"><a href="index.html">Accueil</a> / Panier</div>
@@ -380,7 +441,7 @@ page({
 // ------------------------------------------------------------------ paiement
 page({
   fichier: "paiement.html", pageId: "paiement", canon: false,
-  titre: "Paiement sécurisé | oKdimi", description: "Finalisez votre commande oKdimi.",
+  titre: "Paiement sécurisé | L’Univers du Tapis", description: "Finalisez votre commande L’Univers du Tapis.",
   corps: `
 <div class="wrap">
   <div class="etapes" style="padding-top:30px"><a href="panier.html">Panier</a><i>—</i><b>Coordonnées et livraison</b><i>—</i><span>Paiement sécurisé</span></div>
@@ -411,13 +472,13 @@ page({
       </fieldset>
       <fieldset>
         <legend>Paiement</legend>
-        <p>Vous serez redirigé vers la page de paiement sécurisée de notre prestataire <b>Stripe</b> (certifié PCI-DSS niveau 1). Vos données bancaires ne transitent jamais par notre site et ne sont jamais conservées par oKdimi. Authentification 3-D Secure de votre banque.</p>
+        <p>Vous serez redirigé vers la page de paiement sécurisée de notre prestataire <b>Stripe</b> (certifié PCI-DSS niveau 1). Vos données bancaires ne transitent jamais par notre site et ne sont jamais conservées par L’Univers du Tapis. Authentification 3-D Secure de votre banque.</p>
         <div class="paiements"><span>CB</span><span>VISA</span><span>MASTERCARD</span><span>APPLE PAY</span><span>GOOGLE PAY</span></div>
         <label class="case"><input type="checkbox" name="cgv" required> <span>J'ai lu et j'accepte les <a href="cgv.html" target="_blank">conditions générales de vente</a> et la <a href="confidentialite.html" target="_blank">politique de confidentialité</a>.</span></label>
-        <label class="case"><input type="checkbox" name="newsletter"> <span>Je souhaite recevoir les nouveautés et offres oKdimi par e-mail (facultatif, désinscription en un clic).</span></label>
+        <label class="case"><input type="checkbox" name="newsletter"> <span>Je souhaite recevoir les nouveautés et offres L’Univers du Tapis par e-mail (facultatif, désinscription en un clic).</span></label>
         <div id="msg-paiement" role="alert"></div>
         <button class="btn plein" type="submit" style="margin-top:10px">Payer en toute sécurité</button>
-        <p class="note">En cliquant, vous passez une commande avec obligation de paiement. Vous disposez d'un droit de rétractation de 14 jours (porté à ${R.retourJours} jours par oKdimi).</p>
+        <p class="note">En cliquant, vous passez une commande avec obligation de paiement. Vous disposez d'un droit de rétractation de 14 jours (porté à ${R.retourJours} jours par L’Univers du Tapis).</p>
       </fieldset>
     </form>
     <aside class="recap">
@@ -438,7 +499,7 @@ page({
 
 page({
   fichier: "confirmation.html", pageId: "confirmation", canon: false,
-  titre: "Merci pour votre commande | oKdimi", description: "Confirmation de commande.",
+  titre: "Merci pour votre commande | L’Univers du Tapis", description: "Confirmation de commande.",
   corps: `<div class="texte-page" style="text-align:center;padding-top:80px">
   <span class="sur-titre">Commande confirmée</span>
   <h1>Merci pour votre commande</h1>
@@ -451,7 +512,7 @@ page({
 
 // ------------------------------------------------------------------ pages d'information
 function pageTexte(fichier, titre, description, contenu, jsonld = []) {
-  page({ fichier, titre: `${titre} | oKdimi`, description, jsonld,
+  page({ fichier, titre: `${titre} | L’Univers du Tapis`, description, jsonld,
     corps: `<div class="texte-page"><div class="ariane"><a href="index.html">Accueil</a> / ${titre}</div><h1>${titre}</h1><p class="maj">Dernière mise à jour : ${MAJ}</p>${contenu}</div>` });
 }
 
@@ -480,17 +541,17 @@ const FAQ = [
   ]],
   ["Paiement et sécurité", [
     ["Quels moyens de paiement acceptez-vous ?", `Carte bancaire (CB, Visa, Mastercard), Apple Pay et Google Pay.`],
-    ["Le paiement est-il sécurisé ?", `Oui. Le paiement est traité par Stripe, certifié PCI-DSS niveau 1, avec authentification 3-D Secure de votre banque. oKdimi n'a jamais accès à vos données bancaires.`],
+    ["Le paiement est-il sécurisé ?", `Oui. Le paiement est traité par Stripe, certifié PCI-DSS niveau 1, avec authentification 3-D Secure de votre banque. L’Univers du Tapis n'a jamais accès à vos données bancaires.`],
     ["Quand suis-je débité ?", `Au moment de la validation de votre commande.`],
     ["Puis-je obtenir une facture ?", `Oui, la facture est envoyée par e-mail avec la confirmation d'expédition. Vous pouvez aussi la demander à ${S.email}.`],
   ]],
 ];
-pageTexte("faq.html", "Questions fréquentes", "Livraison, retours, entretien, tailles, paiement : toutes les réponses à vos questions sur les tapis oKdimi.",
+pageTexte("faq.html", "Questions fréquentes", "Livraison, retours, entretien, tailles, paiement : toutes les réponses à vos questions sur les tapis L’Univers du Tapis.",
   FAQ.map(([t, qs]) => `<h2>${t}</h2>${qs.map(([q, r]) => `<details class="acc-item"><summary>${q}</summary><div class="contenu"><p>${r}</p></div></details>`).join("")}`).join("") +
   `<h2>Vous n'avez pas trouvé votre réponse ?</h2><p>Écrivez-nous à <a href="mailto:${S.email}">${S.email}</a> ou consultez la page <a href="contact.html">Contact</a>. Nous répondons sous 24 h ouvrées.</p>`,
   [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.flatMap(([, qs]) => qs.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r.replace(/<[^>]+>/g, "") } }))) }]);
 
-pageTexte("livraison.html", "Livraison", "Livraison offerte en France métropolitaine, délais, suivi de colis et réception de votre tapis oKdimi.", `
+pageTexte("livraison.html", "Livraison", "Livraison offerte en France métropolitaine, délais, suivi de colis et réception de votre tapis L’Univers du Tapis.", `
 <table><tr><th>Zone</th><th>Prix</th><th>Délai (commande → livraison)</th></tr>
 <tr><td>France métropolitaine (Corse incluse)</td><td>Offerte</td><td>${R.livraisonMinJours} à ${R.livraisonMaxJours} jours ouvrés</td></tr></table>
 <h2>Délais</h2>
@@ -505,7 +566,7 @@ pageTexte("livraison.html", "Livraison", "Livraison offerte en France métropoli
 <h2>Retard ou colis perdu</h2>
 <p>Si votre tapis n'est pas livré à la date maximale indiquée, contactez-nous : nous enquêtons auprès du transporteur et, si le colis est perdu, nous vous renvoyons un tapis ou vous remboursons intégralement.</p>`);
 
-pageTexte("retours.html", "Retours et remboursements", `${R.retourJours} jours pour changer d'avis. Procédure de retour, conditions et délais de remboursement oKdimi.`, `
+pageTexte("retours.html", "Retours et remboursements", `${R.retourJours} jours pour changer d'avis. Procédure de retour, conditions et délais de remboursement L’Univers du Tapis.`, `
 <p>Vous disposez de <b>${R.retourJours} jours à compter de la réception</b> de votre tapis pour changer d'avis, sans avoir à vous justifier. Ce délai va au-delà du délai légal de rétractation de 14 jours.</p>
 <h2>Conditions</h2>
 <ul><li>Le tapis n'a pas été utilisé, il est propre, sans odeur ni tache.</li><li>Il est retourné roulé, dans son emballage d'origine ou un emballage protecteur équivalent.</li><li>Les articles personnalisés ou découpés sur mesure ne peuvent pas être retournés (art. L221-28 du Code de la consommation).</li></ul>
@@ -542,7 +603,7 @@ pageTexte("guide-des-tailles.html", "Guide des tailles", "Quelle taille de tapis
 <h2>Astuce</h2>
 <p>Délimitez la surface au sol avec du ruban de masquage avant de commander : vous verrez immédiatement si la taille convient.</p>`);
 
-pageTexte("contact.html", "Nous contacter", "Contactez le service client oKdimi : e-mail, téléphone et horaires.", `
+pageTexte("contact.html", "Nous contacter", "Contactez le service client L’Univers du Tapis : e-mail, téléphone et horaires.", `
 <p>Une question sur un tapis, une commande ou un retour ? Notre équipe vous répond sous 24 h ouvrées.</p>
 <table>
 <tr><th>E-mail</th><td><a href="mailto:${S.email}">${S.email}</a></td></tr>
@@ -551,10 +612,10 @@ pageTexte("contact.html", "Nous contacter", "Contactez le service client oKdimi 
 <tr><th>Adresse postale</th><td>${hl(esc(S.raisonSociale))}<br>${hl(esc(S.adresse))}</td></tr>
 </table>
 <p>Pour un suivi de commande, pensez à indiquer votre numéro de commande. Pour un produit abîmé, joignez des photos du colis et du tapis.</p>
-<p><a class="btn" href="mailto:${S.email}?subject=Question%20oKdimi">Nous écrire</a></p>`);
+<p><a class="btn" href="mailto:${S.email}?subject=Question%20L’Univers du Tapis">Nous écrire</a></p>`);
 
-pageTexte("a-propos.html", "À propos d'oKdimi", "oKdimi, des tapis modernes au dessin soigné, à prix juste.", `
-<p>oKdimi est une boutique française en ligne spécialisée dans les tapis modernes. Notre idée est simple : proposer des tapis au design actuel — reliefs nid d'abeille, motifs berbères, poils longs, modèles lavables — à un prix accessible, sans sacrifier le confort.</p>
+pageTexte("a-propos.html", "À propos d'L’Univers du Tapis", "L’Univers du Tapis, des tapis modernes au dessin soigné, à prix juste.", `
+<p>L’Univers du Tapis est une boutique française en ligne spécialisée dans les tapis modernes. Notre idée est simple : proposer des tapis au design actuel — reliefs nid d'abeille, motifs berbères, poils longs, modèles lavables — à un prix accessible, sans sacrifier le confort.</p>
 <h2>Comment nous travaillons</h2>
 <p>Nous sélectionnons chaque modèle chez des fabricants partenaires pour son toucher, sa tenue et son rapport qualité-prix. Nos tapis sont fabriqués en Chine et expédiés directement depuis l'entrepôt de nos partenaires, ce qui nous permet de garder des prix bas. En contrepartie, la livraison prend ${R.livraisonMinJours} à ${R.livraisonMaxJours} jours ouvrés : nous préférons vous l'annoncer clairement.</p>
 <h2>Nos engagements</h2>
@@ -562,36 +623,36 @@ pageTexte("a-propos.html", "À propos d'oKdimi", "oKdimi, des tapis modernes au 
 <h2>Qui sommes-nous ?</h2>
 <p>${hl(esc(S.raisonSociale))} — ${hl(esc(S.adresse))} — SIRET ${hl(esc(S.siret))}.</p>`);
 
-pageTexte("mentions-legales.html", "Mentions légales", "Mentions légales du site oKdimi.", `
+pageTexte("mentions-legales.html", "Mentions légales", "Mentions légales du site L’Univers du Tapis.", `
 <h2>Éditeur du site</h2>
 <p>${hl(esc(S.raisonSociale))}<br>${hl(esc(S.formeJuridique))}<br>Capital : ${hl(esc(S.capital))}<br>Siège : ${hl(esc(S.adresse))}<br>SIRET : ${hl(esc(S.siret))}<br>${hl(esc(S.rcs))}<br>TVA : ${hl(esc(S.tva))}<br>E-mail : ${S.email} · Téléphone : ${hl(esc(S.telephone))}</p>
 <p>Directeur de la publication : ${hl(esc(S.directeurPublication))}</p>
 <h2>Hébergement</h2>
 <p>${esc(S.hebergeur)}</p>
 <h2>Propriété intellectuelle</h2>
-<p>L'ensemble des contenus du site (textes, visuels, logo, mise en page) est la propriété d'oKdimi ou de ses partenaires. Toute reproduction sans autorisation écrite est interdite.</p>
+<p>L'ensemble des contenus du site (textes, visuels, logo, mise en page) est la propriété d'L’Univers du Tapis ou de ses partenaires. Toute reproduction sans autorisation écrite est interdite.</p>
 <h2>Données personnelles et cookies</h2>
 <p>Voir notre <a href="confidentialite.html">politique de confidentialité</a> et notre page <a href="cookies.html">cookies</a>.</p>
 <h2>Médiation</h2>
 <p>En cas de litige non résolu avec notre service client, vous pouvez recourir gratuitement au médiateur de la consommation : ${hl(esc(S.mediateur))}.</p>`);
 
-pageTexte("cgv.html", "Conditions générales de vente", "Conditions générales de vente de la boutique en ligne oKdimi.", `
+pageTexte("cgv.html", "Conditions générales de vente", "Conditions générales de vente de la boutique en ligne L’Univers du Tapis.", `
 <h2>Article 1 — Vendeur</h2>
-<p>Les présentes conditions générales de vente (CGV) s'appliquent aux ventes conclues sur le site ${D.replace("https://", "")} entre ${hl(esc(S.raisonSociale))}, ${hl(esc(S.formeJuridique))}, dont le siège est situé ${hl(esc(S.adresse))}, SIRET ${hl(esc(S.siret))}, ${hl(esc(S.tva))} (ci-après « oKdimi »), et toute personne physique agissant en qualité de consommateur (ci-après « le Client »). Contact : ${S.email} · ${hl(esc(S.telephone))}.</p>
+<p>Les présentes conditions générales de vente (CGV) s'appliquent aux ventes conclues sur le site ${D.replace("https://", "")} entre ${hl(esc(S.raisonSociale))}, ${hl(esc(S.formeJuridique))}, dont le siège est situé ${hl(esc(S.adresse))}, SIRET ${hl(esc(S.siret))}, ${hl(esc(S.tva))} (ci-après « L’Univers du Tapis »), et toute personne physique agissant en qualité de consommateur (ci-après « le Client »). Contact : ${S.email} · ${hl(esc(S.telephone))}.</p>
 <h2>Article 2 — Produits</h2>
 <p>Les caractéristiques essentielles des produits (dimensions, matière, hauteur des poils, entretien) sont présentées sur chaque fiche produit. Les visuels sont aussi fidèles que possible ; de légères variations de teinte peuvent exister selon les écrans. Les produits sont proposés dans la limite des stocks disponibles.</p>
 <h2>Article 3 — Prix</h2>
 <p>Les prix sont indiqués en euros, toutes taxes comprises (TTC). La livraison en France métropolitaine est offerte. Le prix applicable est celui affiché au moment de la validation de la commande. Toute réduction de prix annoncée l'est par rapport au prix le plus bas pratiqué au cours des 30 jours précédents (art. L112-1-1 du Code de la consommation).</p>
 <h2>Article 4 — Commande</h2>
-<p>Le Client sélectionne les produits, la couleur et la taille, vérifie le récapitulatif de sa commande et son prix total, corrige d'éventuelles erreurs, puis confirme sa commande en cliquant sur le bouton « Payer en toute sécurité », qui vaut commande avec obligation de paiement. oKdimi confirme la commande par e-mail. oKdimi se réserve le droit de refuser une commande en cas de litige antérieur ou de suspicion de fraude.</p>
+<p>Le Client sélectionne les produits, la couleur et la taille, vérifie le récapitulatif de sa commande et son prix total, corrige d'éventuelles erreurs, puis confirme sa commande en cliquant sur le bouton « Payer en toute sécurité », qui vaut commande avec obligation de paiement. L’Univers du Tapis confirme la commande par e-mail. L’Univers du Tapis se réserve le droit de refuser une commande en cas de litige antérieur ou de suspicion de fraude.</p>
 <h2>Article 5 — Paiement</h2>
-<p>Le paiement s'effectue par carte bancaire (CB, Visa, Mastercard), Apple Pay ou Google Pay, via le prestataire sécurisé Stripe. Le compte du Client est débité à la validation de la commande. oKdimi n'a jamais accès aux données bancaires du Client.</p>
+<p>Le paiement s'effectue par carte bancaire (CB, Visa, Mastercard), Apple Pay ou Google Pay, via le prestataire sécurisé Stripe. Le compte du Client est débité à la validation de la commande. L’Univers du Tapis n'a jamais accès aux données bancaires du Client.</p>
 <h2>Article 6 — Livraison</h2>
 <p>Les produits sont livrés en France métropolitaine (Corse incluse) à l'adresse indiquée par le Client, dans un délai de ${R.livraisonMinJours} à ${R.livraisonMaxJours} jours ouvrés à compter de la commande. La date estimée est indiquée avant le paiement. En cas de dépassement de la date limite, le Client peut, après mise en demeure restée sans effet dans un délai raisonnable, résoudre le contrat (art. L216-6 du Code de la consommation). Le risque de perte ou d'endommagement est transféré au Client à la prise de possession physique des produits.</p>
 <h2 id="retractation">Article 7 — Droit de rétractation</h2>
-<p>Le Client dispose d'un délai de 14 jours à compter de la réception du produit pour exercer son droit de rétractation sans avoir à motiver sa décision (art. L221-18 du Code de la consommation). <b>oKdimi prolonge ce délai à ${R.retourJours} jours.</b></p>
-<p>Pour l'exercer, le Client notifie sa décision par une déclaration dénuée d'ambiguïté à ${S.email} ou par courrier, ou au moyen du formulaire ci-dessous. Il renvoie le produit au plus tard 14 jours après cette notification, à l'adresse : ${hl(esc(S.adresseRetours))}. ${R.retourGratuit ? "Les frais de retour sont pris en charge par oKdimi." : "Les frais directs de renvoi sont à la charge du Client."}</p>
-<p>oKdimi rembourse la totalité des sommes versées, y compris les frais de livraison initiaux, au plus tard 14 jours à compter de la notification, par le même moyen de paiement. Le remboursement peut être différé jusqu'à la récupération du produit ou la preuve de son expédition. La responsabilité du Client peut être engagée en cas de dépréciation du produit résultant de manipulations autres que celles nécessaires pour établir sa nature, ses caractéristiques et son bon fonctionnement.</p>
+<p>Le Client dispose d'un délai de 14 jours à compter de la réception du produit pour exercer son droit de rétractation sans avoir à motiver sa décision (art. L221-18 du Code de la consommation). <b>L’Univers du Tapis prolonge ce délai à ${R.retourJours} jours.</b></p>
+<p>Pour l'exercer, le Client notifie sa décision par une déclaration dénuée d'ambiguïté à ${S.email} ou par courrier, ou au moyen du formulaire ci-dessous. Il renvoie le produit au plus tard 14 jours après cette notification, à l'adresse : ${hl(esc(S.adresseRetours))}. ${R.retourGratuit ? "Les frais de retour sont pris en charge par L’Univers du Tapis." : "Les frais directs de renvoi sont à la charge du Client."}</p>
+<p>L’Univers du Tapis rembourse la totalité des sommes versées, y compris les frais de livraison initiaux, au plus tard 14 jours à compter de la notification, par le même moyen de paiement. Le remboursement peut être différé jusqu'à la récupération du produit ou la preuve de son expédition. La responsabilité du Client peut être engagée en cas de dépréciation du produit résultant de manipulations autres que celles nécessaires pour établir sa nature, ses caractéristiques et son bon fonctionnement.</p>
 <p><b>Formulaire de rétractation</b> (à compléter et renvoyer uniquement si vous souhaitez vous rétracter) :<br>
 À l'attention de ${hl(esc(S.raisonSociale))}, ${hl(esc(S.adresse))}, ${S.email} :<br>
 Je vous notifie par la présente ma rétractation du contrat portant sur la vente du bien ci-dessous :<br>
@@ -602,13 +663,13 @@ Je vous notifie par la présente ma rétractation du contrat portant sur la vent
 <h2>Article 9 — Service client et réclamations</h2>
 <p>Pour toute question ou réclamation : ${S.email} · ${hl(esc(S.telephone))} (${esc(S.horaires)}).</p>
 <h2>Article 10 — Médiation</h2>
-<p>Conformément à l'article L612-1 du Code de la consommation, le Client peut recourir gratuitement au médiateur de la consommation : ${hl(esc(S.mediateur))}, après une réclamation écrite préalable restée sans réponse satisfaisante auprès d'oKdimi.</p>
+<p>Conformément à l'article L612-1 du Code de la consommation, le Client peut recourir gratuitement au médiateur de la consommation : ${hl(esc(S.mediateur))}, après une réclamation écrite préalable restée sans réponse satisfaisante auprès d'L’Univers du Tapis.</p>
 <h2>Article 11 — Données personnelles</h2>
 <p>Voir notre <a href="confidentialite.html">politique de confidentialité</a>.</p>
 <h2>Article 12 — Droit applicable</h2>
 <p>Les présentes CGV sont soumises au droit français. Le Client consommateur peut saisir la juridiction du lieu où il demeurait au moment de la conclusion du contrat ou de la survenance du fait dommageable.</p>`);
 
-pageTexte("confidentialite.html", "Politique de confidentialité", "Comment oKdimi collecte, utilise et protège vos données personnelles (RGPD).", `
+pageTexte("confidentialite.html", "Politique de confidentialité", "Comment L’Univers du Tapis collecte, utilise et protège vos données personnelles (RGPD).", `
 <h2>Responsable du traitement</h2>
 <p>${hl(esc(S.raisonSociale))}, ${hl(esc(S.adresse))}. Contact : ${S.email}.</p>
 <h2>Données collectées et finalités</h2>
@@ -628,7 +689,7 @@ pageTexte("confidentialite.html", "Politique de confidentialité", "Comment oKdi
 <h2>Sécurité</h2>
 <p>Le site est servi en HTTPS. Nous ne conservons aucune donnée bancaire.</p>`);
 
-pageTexte("cookies.html", "Cookies", "Utilisation des cookies sur le site oKdimi et gestion de votre consentement.", `
+pageTexte("cookies.html", "Cookies", "Utilisation des cookies sur le site L’Univers du Tapis et gestion de votre consentement.", `
 <p>Un cookie est un petit fichier déposé sur votre appareil lors de la visite d'un site.</p>
 <h2>Cookies et stockage strictement nécessaires</h2>
 <p>Le contenu de votre panier, votre choix concernant les cookies et votre code promo sont conservés dans votre navigateur (stockage local). Ils sont indispensables au fonctionnement de la boutique et ne nécessitent pas votre consentement.</p>
@@ -643,7 +704,7 @@ pageTexte("cookies.html", "Cookies", "Utilisation des cookies sur le site oKdimi
 // ------------------------------------------------------------------ outil 4K (non indexé)
 page({
   fichier: "visuels-4k.html", pageId: "outil", canon: false,
-  titre: "Export des visuels 4K | oKdimi", description: "Outil interne.",
+  titre: "Export des visuels 4K | L’Univers du Tapis", description: "Outil interne.",
   corps: `<div class="texte-page" style="max-width:1100px"><h1>Export des visuels 4K</h1>
 <p>Outil interne : choisissez un produit, une couleur et une taille, puis téléchargez les 7 vues en PNG 3840 × 3840 px sur fond blanc.</p>
 <p><select id="o-p">${PRODUITS.map((p) => `<option value="${p.id}">${esc(p.nom)}</option>`).join("")}</select> <select id="o-c"></select> <select id="o-t"></select> <button class="btn" id="o-go">Télécharger les 7 vues</button></p>
@@ -663,7 +724,7 @@ remplir();
 });
 
 // ------------------------------------------------------------------ sitemap, robots, flux Merchant Center
-const urls = ["", "collection.html", ...PRODUITS.map(pageProduit), "guide-des-tailles.html", "faq.html", "livraison.html", "retours.html", "contact.html", "a-propos.html", "cgv.html", "mentions-legales.html", "confidentialite.html", "cookies.html"];
+const urls = ["", "collection.html", ...PIECES.map((x) => `${x.id}.html`), ...TYPES.map((x) => `tapis-${x.id}.html`), ...PRODUITS.map(pageProduit), "guide-des-tailles.html", "faq.html", "livraison.html", "retours.html", "contact.html", "a-propos.html", "cgv.html", "mentions-legales.html", "confidentialite.html", "cookies.html"];
 writeFileSync("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${D}/${u}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync("robots.txt", `User-agent: *\nDisallow: /panier.html\nDisallow: /paiement.html\nDisallow: /confirmation.html\nDisallow: /visuels-4k.html\nSitemap: ${D}/sitemap.xml\n`);
 
@@ -682,14 +743,14 @@ const items = PRODUITS.flatMap((p) => p.couleurs.flatMap((c) => p.tailles.map((t
     <g:identifier_exists>no</g:identifier_exists>
     <g:mpn>OKD-${p.id}-${c.id}-${t.id}</g:mpn>
     <g:google_product_category>596</g:google_product_category>
-    <g:product_type>Maison &gt; Tapis &gt; ${x(p.pieces[0])}</g:product_type>
+    <g:product_type>Maison &gt; Tapis &gt; ${x(nomPiece(p.rubriques[0]))} &gt; ${x(TYPES.find((y) => y.id === p.types[0]).nom)}</g:product_type>
     <g:color>${x(c.nom)}</g:color>
     <g:size>${x(libelleTaille(t))}</g:size>
     <g:material>${x(p.matiere)}</g:material>
     <g:product_detail><g:attribute_name>Hauteur des poils</g:attribute_name><g:attribute_value>${p.hauteur} mm</g:attribute_value></g:product_detail>
     <g:shipping><g:country>FR</g:country><g:service>Standard</g:service><g:price>0.00 EUR</g:price><g:min_handling_time>1</g:min_handling_time><g:max_handling_time>3</g:max_handling_time><g:min_transit_time>${R.livraisonMinJours - 1}</g:min_transit_time><g:max_transit_time>${R.livraisonMaxJours - 3}</g:max_transit_time></g:shipping>
   </item>`)));
-writeFileSync("flux-google.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n<channel>\n<title>oKdimi</title>\n<link>${D}</link>\n<description>Tapis modernes oKdimi</description>\n${items.join("\n")}\n</channel>\n</rss>\n`);
+writeFileSync("flux-google.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n<channel>\n<title>L’Univers du Tapis</title>\n<link>${D}</link>\n<description>Tapis modernes L’Univers du Tapis</description>\n${items.join("\n")}\n</channel>\n</rss>\n`);
 
 // Tableau de marges (pour toi, non publié)
 const lignes = ["Produit;Taille;Coût fournisseur (€);Prix de vente TTC (€);Coefficient réel"];

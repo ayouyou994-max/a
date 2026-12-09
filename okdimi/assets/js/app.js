@@ -2,7 +2,8 @@ import {
   PRODUITS, ACCESSOIRE, REGLES, SOCIETE, prixVente, euro, trouverProduit,
   libelleTaille, prixMin, sousTapisPour,
 } from "./catalogue.js";
-import { VUES, peindre, dessinerVue } from "./visuels.js";
+import { VUES, peindre, dessinerVue, dessinerScene } from "./visuels.js";
+import { PHOTOS } from "./photos.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -204,11 +205,38 @@ function initCartes() {
       pi.onmouseenter = () => peindre(cv, p, p.couleurs[i], t, 0, 900);
     });
   });
+  $$("[data-rub]").forEach((el) => {
+    const cv = $("canvas", el);
+    if (!cv) return;
+    const p = trouverProduit(el.dataset.rub);
+    const c = p.couleurs.find((x) => x.id === el.dataset.couleur) || p.couleurs[0];
+    observerCanvas(cv, () => {
+      cv.width = Math.min(1600, Math.round((cv.clientWidth || 600) * (window.devicePixelRatio || 1)));
+      cv.height = Math.round(cv.width * (cv.clientHeight || 450) / (cv.clientWidth || 600));
+      dessinerScene(cv, p, c, p.tailles[Math.min(2, p.tailles.length - 1)]);
+    });
+  });
   const hero = $("#hero-canvas");
   if (hero) {
     const p = trouverProduit("alveole");
     peindre(hero, p, p.couleurs[0], p.tailles[2], 1);
   }
+}
+
+function initSousRubriques() {
+  const boutons = $$(".sous-rub button");
+  if (!boutons.length) return;
+  const appliquer = () => {
+    const f = location.hash.slice(1) || "tout";
+    boutons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.type === f));
+    $$("[data-carte]").forEach((c) => {
+      const p = trouverProduit(c.dataset.carte);
+      c.parentElement.hidden = !(f === "tout" || (p.types || []).includes(f) || (p.rubriques || []).includes(f));
+    });
+  };
+  boutons.forEach((b) => (b.onclick = () => { location.hash = b.dataset.type === "tout" ? "" : b.dataset.type; appliquer(); }));
+  addEventListener("hashchange", appliquer);
+  appliquer();
 }
 
 function initFiltres() {
@@ -238,24 +266,38 @@ function pageProduit() {
   let t = p.tailles.find((x) => x.id === q.get("taille")) || p.tailles[Math.min(1, p.tailles.length - 1)];
   let vue = 0;
   const principal = $(".principale canvas");
-  const vignettes = $$(".vignettes canvas");
+  const imgPrincipale = $(".principale img");
   const zoomCv = $(".zoom canvas");
-
+  const zoomImg = $(".zoom img");
+  // Diapositives : vraies photos de la couleur (si présentes) puis vues techniques.
+  const diapos = () => {
+    const photos = (PHOTOS.produits[p.id] || {})[c.id] || [];
+    const vues = photos.length ? [5, 4, 6] : [0, 1, 2, 3, 4, 5, 6];
+    return [...photos.map((src, i) => ({ src, nom: i ? "Photo d'ambiance" : "Photo du produit" })),
+      ...vues.map((i) => ({ vue: i, nom: VUES[i] }))].slice(0, 7);
+  };
+  const montrer = (d, cv, img, max) => {
+    if (d.src) { img.src = d.src; img.hidden = false; cv.hidden = true; }
+    else { img.hidden = true; cv.hidden = false; peindre(cv, p, c, t, d.vue, max); }
+  };
   const afficherVue = (v) => {
-    vue = (v + VUES.length) % VUES.length;
-    peindre(principal, p, c, t, vue);
-    $(".legende-vue").textContent = VUES[vue];
+    const D = diapos();
+    vue = (v + D.length) % D.length;
+    montrer(D[vue], principal, imgPrincipale);
+    $(".legende-vue").textContent = D[vue].nom;
     $$(".vignettes button").forEach((b, i) => b.setAttribute("aria-current", i === vue));
   };
   const toutRedessiner = () => {
-    vignettes.forEach((cv, i) => peindre(cv, p, c, t, i, 240));
-    afficherVue(vue);
+    const D = diapos();
+    $$(".vignettes button").forEach((b, i) => {
+      b.hidden = !D[i];
+      if (D[i]) montrer(D[i], $("canvas", b), $("img", b), 240);
+    });
+    afficherVue(Math.min(vue, D.length - 1));
   };
   const majPrix = () => {
     const prix = prixVente(t.cout);
     $$("[data-prix]").forEach((e) => (e.textContent = euro(prix)));
-    const m2 = (t.rond ? Math.PI * (t.l / 200) ** 2 : (t.l * t.L) / 10000);
-    $(".prix-m2").textContent = `Soit ${euro(prix / m2)} / m² · TVA incluse`;
     $("[data-couleur-nom]").textContent = c.nom;
     $("[data-taille-nom]").textContent = libelleTaille(t);
     $$(".couleurs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === c.id));
@@ -272,9 +314,9 @@ function pageProduit() {
   $(".fleches .suiv").onclick = (e) => { e.stopPropagation(); afficherVue(vue + 1); };
   // balayage tactile
   let x0 = null;
-  principal.addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true });
-  principal.addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) afficherVue(vue + (dx < 0 ? 1 : -1)); x0 = null; });
-  $(".principale").onclick = () => { $(".zoom").classList.add("ouvert"); peindre(zoomCv, p, c, t, vue, 2400); };
+  $(".principale").addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true });
+  $(".principale").addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) afficherVue(vue + (dx < 0 ? 1 : -1)); x0 = null; });
+  $(".principale").onclick = () => { $(".zoom").classList.add("ouvert"); montrer(diapos()[vue], zoomCv, zoomImg, 2400); };
   $(".zoom .fermer").onclick = () => $(".zoom").classList.remove("ouvert");
 
   // quantité
@@ -411,6 +453,7 @@ document.addEventListener("DOMContentLoaded", () => {
   addEventListener("keydown", (e) => { if (e.key === "Escape") { fermerTiroir(); $(".zoom")?.classList.remove("ouvert"); } });
   initCartes();
   initFiltres();
+  initSousRubriques();
   pageProduit();
   pagePanier();
   initPromo();

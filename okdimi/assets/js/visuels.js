@@ -133,12 +133,15 @@ function faceTapis(ctx, p, c, lCm, LCm, x, y, s, opts = {}) {
       }
       break;
     }
+    case "fur":
     case "shaggy": {
+      const fur = p.motif === "fur";
+      if (fur) { const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, shade(c0, 0.25)); g.addColorStop(0.5, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
       const n = Math.min(160000, (w * h) / 9);
       ctx.lineCap = "round";
       for (let i = 0; i < n; i++) {
         const px = x + R() * w, py = y + R() * h;
-        const a = R() * Math.PI * 2, len = (1.2 + R() * 2.2) * s;
+        const a = fur ? Math.PI * 0.3 + (R() - 0.5) * 0.6 : R() * Math.PI * 2, len = (fur ? 2.5 + R() * 2.5 : 1.2 + R() * 2.2) * s;
         ctx.strokeStyle = R() < 0.5 ? c1 : c2;
         ctx.globalAlpha = 0.18 + R() * 0.3;
         ctx.lineWidth = Math.max(0.6, 0.35 * s);
@@ -521,4 +524,43 @@ export function peindre(canvas, p, c, t, vue, max = 1600) {
   const px = Math.min(max, Math.round(css * (window.devicePixelRatio || 1)));
   canvas.width = canvas.height = px;
   dessinerVue(canvas, p, c, t, vue);
+}
+
+// Scène d'ambiance (fond des rubriques tant qu'il n'y a pas de photo) :
+// mur chaud, parquet, tapis en perspective.
+export function dessinerScene(canvas, p, c, t) {
+  const W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext("2d");
+  const sol = H * 0.46;
+  let g = ctx.createLinearGradient(0, 0, 0, sol);
+  g.addColorStop(0, "#efe2d2"); g.addColorStop(1, "#e3d0bb");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, sol);
+  // fenêtre lumineuse
+  g = ctx.createRadialGradient(W * 0.78, sol * 0.4, 10, W * 0.78, sol * 0.4, W * 0.45);
+  g.addColorStop(0, "rgba(255,248,235,.9)"); g.addColorStop(1, "rgba(255,248,235,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, sol);
+  // parquet
+  g = ctx.createLinearGradient(0, sol, 0, H);
+  g.addColorStop(0, "#c9a27c"); g.addColorStop(1, "#a97d55");
+  ctx.fillStyle = g; ctx.fillRect(0, sol, W, H - sol);
+  ctx.strokeStyle = "rgba(90,55,30,.18)"; ctx.lineWidth = Math.max(1, W / 900);
+  for (let i = -20; i < 40; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * W * 0.02, sol); ctx.lineTo(W / 2 + i * W * 0.09, H); ctx.stroke(); }
+  ctx.fillStyle = "#f6eee4"; ctx.fillRect(0, sol - H * 0.025, W, H * 0.025);
+  // tapis en perspective
+  const off = document.createElement("canvas");
+  const s0 = 900 / Math.max(t.l, t.L);
+  off.width = Math.ceil(t.l * s0); off.height = Math.ceil(t.L * s0);
+  faceTapis(off.getContext("2d"), p, c, t.l, t.L, 0, 0, s0, { rond: !!t.rond, sansFranges: true });
+  const wTop = W * 0.42, wBot = W * 0.95, top = sol + H * 0.09, hOut = H - top - H * 0.04;
+  ctx.save(); ctx.filter = `blur(${W * 0.01}px)`; ctx.fillStyle = "rgba(60,35,15,.3)";
+  ctx.beginPath(); ctx.moveTo(W / 2 - wTop / 2, top + 6); ctx.lineTo(W / 2 + wTop / 2, top + 6); ctx.lineTo(W / 2 + wBot / 2, top + hOut + 8); ctx.lineTo(W / 2 - wBot / 2, top + hOut + 8); ctx.fill(); ctx.restore();
+  for (let i = 0; i < hOut; i++) {
+    const tt = i / hOut, tt2 = (i + 1) / hOut, wi = wTop + (wBot - wTop) * tt;
+    const v1 = (tt * wBot) / ((1 - tt) * wTop + tt * wBot), v2 = (tt2 * wBot) / ((1 - tt2) * wTop + tt2 * wBot);
+    ctx.drawImage(off, 0, v1 * off.height, off.width, Math.max(1, (v2 - v1) * off.height), W / 2 - wi / 2, top + i, wi, 1.5);
+  }
+  // voile chaud
+  g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "rgba(255,240,220,.08)"); g.addColorStop(1, "rgba(80,40,15,.18)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
